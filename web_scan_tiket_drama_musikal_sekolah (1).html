@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scan Barcode Tiket Drama Musikal</title>
+  <script src="https://unpkg.com/@ericblade/quagga2/dist/quagga.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      margin: 0;
+    }
+    header {
+      background: #020617;
+      padding: 16px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .container {
+      padding: 16px;
+      max-width: 480px;
+      margin: auto;
+    }
+    #scanner {
+      width: 100%;
+      height: 260px;
+      border: 3px dashed #38bdf8;
+      border-radius: 12px;
+      overflow: hidden;
+      background: black;
+    }
+    .result {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      display: none;
+    }
+    .valid { background: #14532d; color: #bbf7d0; }
+    .invalid { background: #7f1d1d; color: #fecaca; }
+  </style>
+</head>
+<body>
+
+<header>Scan Barcode Tiket Drama Musikal</header>
+
+<div class="container">
+  <div id="scanner"></div>
+  <div id="hasil" class="result"></div>
+</div>
+
+<script>
+  const tiketDB = {
+    "1221126": { nama: "Zahratussita Putri Rusmana", kategori: "VIP PASS", used: false }
+  };
+
+  function tampilkanHasil(pesan, valid) {
+    const hasil = document.getElementById("hasil");
+    hasil.style.display = "block";
+    hasil.className = valid ? "result valid" : "result invalid";
+    hasil.innerHTML = pesan;
+  }
+
+  Quagga.init({
+    inputStream: {
+      type: "LiveStream",
+      target: document.querySelector('#scanner'),
+      constraints: {
+        facingMode: "environment"
+      }
+    },
+    decoder: {
+      readers: ["code_128_reader", "ean_reader"]
+    }
+  }, function(err) {
+    if (err) {
+      console.error(err);
+      tampilkanHasil("❌ Kamera tidak bisa diakses", false);
+      return;
+    }
+    Quagga.start();
+  });
+
+  Quagga.onDetected(function(data) {
+    const kode = data.codeResult.code;
+
+    if (!tiketDB[kode]) {
+      tampilkanHasil("❌ Tiket tidak terdaftar", false);
+    } else if (tiketDB[kode].used) {
+      tampilkanHasil("❌ Tiket sudah digunakan", false);
+    } else {
+      tiketDB[kode].used = true;
+      tampilkanHasil(`✅ Tiket Valid<br>Nama: ${tiketDB[kode].nama}<br>Kategori: ${tiketDB[kode].kategori}`, true);
+    }
+
+    Quagga.stop(); // berhenti setelah berhasil scan
+  });
+</script>
+
+</body>
+</html>
